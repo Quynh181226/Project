@@ -1,199 +1,77 @@
-# Project Handoff - Jikkei
+# Project Handoff - FoodCourt
 
-Ngay cap nhat: 2026-07-11
+Ngày cập nhật: 2026-07-28
 
-## 1. Tong quan
+## 1. Tổng Quan
 
-Jikkei la website gioi thieu khu vui choi / khu phuc hop giai tri. Scope hien tai tap trung vao public website, redirect dat ve ngoai he thong, public lead forms va admin dashboard don gian.
+**FoodCourt** là website đặt món trực tuyến và quản lý gian hàng ẩm thực theo mô hình food court. Scope dự án bao gồm:
+- **Public Website:** Khám phá gian hàng, xem menu món ăn, giỏ hàng client-side (Zustand), quy trình checkout đặt món (Ăn tại bàn / Mang về, COD / Demo Paid), tra cứu đơn hàng bằng Mã đơn hoặc SĐT.
+- **Admin Dashboard:** Tiếp nhận đơn hàng thời gian thực, đổi trạng thái đơn (Chờ xác nhận -> Đã xác nhận -> Đang chuẩn bị -> Sẵn sàng -> Hoàn tất), đánh dấu thanh toán demo, quản lý gian hàng, món ăn, combo set menu, sự kiện và tiệc B2B.
 
-He thong khong xu ly thanh toan, khong phat hanh ve, khong lam POS/F&B va khong co tai khoan public user trong phase nay.
+Hệ thống **không tích hợp cổng thanh toán thật** (VNPay, Momo...) và **không yêu cầu tài khoản khách hàng public**.
 
-## 2. Thu muc chinh
+---
 
-| Duong dan | Vai tro |
+## 2. Thư Mục Chính
+
+| Đường dẫn | Vai trò |
 |---|---|
-| `Jikkei` | Frontend React TSX + Vite + Tailwind |
-| `JikkeiBackend` | Backend Node.js + TypeScript + Express + Supabase |
-| `JikkeiBackend/migrations` | SQL migrations dung cho Supabase SQL Editor |
-| `JikkeiBackend/database-schema.md` | Tai lieu schema database |
-| `docs/QA_RUNTIME_REPORT.md` | Bao cao QA runtime |
-| `docs/BaoCao_Jikkei_Website_GioiThieu.docx` | Bao cao cuoi theo template Example Report |
-| `.vscode/tasks.json` | VS Code tasks de chay frontend/backend/devstack |
+| `Jikkei` | Frontend React TSX + Vite + Tailwind CSS |
+| `JikkeiJavaBackend` | Backend Java 17 + Spring Boot 3 + Spring Data JPA + MySQL |
+| `docs/SRS_FoodCourt.md` | Tài liệu đặc tả yêu cầu SRS, ERD và Use Cases chi tiết |
+| `docs/TONG_QUAN_WEB.md` | Tổng quan hệ thống, Sitemap & UI Design Tokens |
+| `docs/WORKFLOW_TOAN_DU_AN.md` | Hướng dẫn workflow toàn bộ dự án từ A-Z |
+| `AGENTS.md` | Quy tắc & hướng dẫn làm việc cho AI Agent |
+| `README.md` | Hướng dẫn khởi chạy local dự án |
 
-## 3. Cach chay local
+---
 
-### Frontend
+## 3. Cách Chạy Local
 
-```powershell
+### A. Database (MySQL)
+Tạo database tên `foodcourt_db` trong MySQL local (port 3306):
+```sql
+CREATE DATABASE foodcourt_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+### B. Backend (Spring Boot)
+```bash
+cd JikkeiJavaBackend
+./mvnw spring-boot:run
+```
+Backend tự động tạo cấu trúc bảng JPA và seed sẵn dữ liệu mẫu khi khởi động lần đầu tại: `http://localhost:4000`.
+
+### C. Frontend (React Vite)
+```bash
 cd Jikkei
-npm.cmd run dev
+npm install
+npm run dev
 ```
+Frontend ứng dụng chạy tại: `http://localhost:5173`.
 
-Frontend dev server duoc khoa o:
+---
 
-```text
-http://127.0.0.1:5173
-```
+## 4. Tài Khoản Admin Quản Trị
 
-### Backend
+- **URL Admin:** `/admin`
+- **Email:** `admin@foodcourt.com`
+- **Password:** `admin123`
 
-```powershell
-cd JikkeiBackend
-npm.cmd run dev
-```
+---
 
-Backend mac dinh:
+## 5. Danh Sách Route Public & Admin
 
-```text
-http://127.0.0.1:4000
-```
-
-### Chay ca hai bang VS Code task
-
-Dung task:
-
-```text
-devstack
-```
-
-Task nay chay song song:
-
-- `dev:backend`
-- `dev:frontend`
-
-## 4. Tai khoan admin
-
-Admin URL:
-
-```text
-/admin
-```
-
-Thong tin dang nhap development:
-
-```text
-Email: jikkei@dev.com
-Password: hash
-```
-
-Backend se tao/upsert admin mac dinh neu Supabase live chua co ban ghi tuong ung.
-
-Access token admin het han sau 12 gio.
-
-## 5. Script kiem tra
-
-### Backend
-
-```powershell
-cd JikkeiBackend
-npm.cmd run typecheck
-npm.cmd run build
-```
-
-### Frontend
-
-```powershell
-cd Jikkei
-npm.cmd run lint
-npm.cmd run build
-npm.cmd run smoke:routes
-```
-
-`smoke:routes` khoi dong Vite server tam thoi va kiem tra cac route chinh tra HTTP 200, HTML co root mount.
-
-## 6. Route public da co
-
-| Route | Trang |
+| Route | Tên Trang / Mục |
 |---|---|
-| `/` | Home |
-| `/gioi-thieu` | Gioi thieu |
-| `/trai-nghiem` | Danh sach trai nghiem |
-| `/trai-nghiem/:slug` | Chi tiet trai nghiem |
-| `/gia-ve` | Gia ve / redirect dat ve |
-| `/su-kien` | Su kien / uu dai |
-| `/b2b` | Form yeu cau bao gia B2B |
-| `/lien-he` | Form lien he |
-| `/tuyen-dung` | Tuyen dung / nop ho so |
-| `/admin` | Admin dashboard |
-
-## 7. API chinh da co
-
-### Public API
-
-- `GET /health`
-- `GET /public/home`
-- `GET /public/experiences`
-- `GET /public/tickets`
-- `GET /public/events`
-- `GET /public/faqs`
-- `GET /public/jobs`
-- `POST /public/contact-leads`
-- `POST /public/b2b-quote-requests`
-- `POST /public/job-applications`
-
-### Admin API
-
-- `POST /admin/auth/login`
-- `GET /admin/auth/me`
-- `GET /admin/content/summary`
-- CRUD admin cho media assets, banners, experiences, tickets, redirect links, events, FAQ, careers.
-- Lead status update cho contact/B2B leads.
-- Application status update cho job applications.
-
-## 8. QA da hoan thanh
-
-Da pass:
-
-- Backend typecheck/build.
-- Frontend lint/build.
-- Frontend route smoke test.
-- Public form runtime smoke test.
-- Admin auth/me/leads/summary runtime smoke test.
-- Admin CRUD smoke test cho:
-  - FAQ
-  - Redirect links
-  - Tickets
-  - Events
-  - Experiences
-  - Banners
-  - Media assets
-  - Career jobs
-  - Job application status
-
-Chi tiet xem:
-
-```text
-docs/QA_RUNTIME_REPORT.md
-```
-
-## 9. Du lieu QA da tao tren Supabase live
-
-Do backend dang ket noi Supabase live, cac smoke test hop le da tao du lieu test that. Cac marker can biet:
-
-- `QA_RUNTIME_STATUS_TEST`
-- `QA_RUNTIME_FAQ_TEST`
-- `QA_RUNTIME_REDIRECT_TEST`
-- `QA_RUNTIME_TICKET_TEST`
-- `QA_RUNTIME_EVENT_TEST`
-- `QA_RUNTIME_EXPERIENCE_TEST`
-- `QA_RUNTIME_BANNER_TEST`
-- `QA_RUNTIME_MEDIA_TEST`
-- `QA_RUNTIME_CAREER_TEST`
-- `QA_RUNTIME_APPLICATION_TEST`
-
-Phan lon content test da duoc de `archived`, `draft`, hoac inactive de khong anh huong public website.
-
-## 10. Viec con lai
-
-Can lam neu muon hoan thien de demo/nop bai:
-
-1. Visual QA bang browser/screenshot tren desktop va mobile.
-2. Visual QA file DOCX bang Microsoft Word/LibreOffice vi moi truong hien tai thieu `soffice`.
-3. Lam quy trinh upload file that vao Supabase Storage hoac huong dan upload thu cong.
-4. Don data QA trong Supabase live neu muon database sach truoc demo.
-
-## 11. Danh gia trang thai
-
-MVP demo website + admin don gian: khoang 85-90%.
-
-Tong du an day du kem visual QA, storage upload workflow va don du lieu demo: khoang 84-88%.
+| `/` | Trang chủ khu ẩm thực FoodCourt |
+| `/gian-hang` | Danh sách gian hàng ẩm thực |
+| `/gian-hang/:slug` | Chi tiết gian hàng & Menu món ăn |
+| `/thuc-don` | Set Menu Combo ưu đãi |
+| `/su-kien` | Sự kiện & Khuyến mãi ẩm thực |
+| `/b2b` | Yêu cầu báo giá đặt tiệc đoàn B2B |
+| `/checkout` | Xem giỏ hàng & Đặt hàng |
+| `/tra-cuu-don` | Tra cứu tiến độ đơn hàng |
+| `/gioi-thieu` | Giới thiệu câu chuyện thương hiệu |
+| `/lien-he` | FAQ & Form liên hệ |
+| `/tuyen-dung` | Tuyển dụng nhân sự gian hàng |
+| `/admin` | Dashboard quản trị đơn hàng & nội dung |

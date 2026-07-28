@@ -17,7 +17,7 @@ export function FormField({ label, name, type = 'text', required, placeholder, d
         required={required}
         placeholder={placeholder}
         defaultValue={defaultValue}
-        className="min-h-12 rounded-lg border border-line bg-white px-4 text-base text-ink outline-none transition placeholder:text-muted/70 focus:border-jikkei focus:ring-4 focus:ring-jikkei/10"
+        className="min-h-12 rounded-lg border border-line bg-white px-4 text-base text-ink outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-4 focus:ring-primary/10"
       />
     </label>
   )
@@ -41,7 +41,7 @@ export function TextAreaField({ label, name, required, placeholder, defaultValue
         placeholder={placeholder}
         defaultValue={defaultValue}
         rows={5}
-        className="rounded-lg border border-line bg-white px-4 py-3 text-base text-ink outline-none transition placeholder:text-muted/70 focus:border-jikkei focus:ring-4 focus:ring-jikkei/10"
+        className="rounded-lg border border-line bg-white px-4 py-3 text-base text-ink outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-4 focus:ring-primary/10"
       />
     </label>
   )
@@ -63,7 +63,7 @@ export function SelectField({ label, name, required, options, defaultValue }: Se
         name={name}
         required={required}
         defaultValue={defaultValue}
-        className="min-h-12 rounded-lg border border-line bg-white px-4 text-base text-ink outline-none transition focus:border-jikkei focus:ring-4 focus:ring-jikkei/10"
+        className="min-h-12 rounded-lg border border-line bg-white px-4 text-base text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -88,7 +88,7 @@ export function SubmitState({ status, errorMessage, successMessage }: SubmitStat
 
   const stateClass = {
     saving: 'bg-sky-100 text-sky-800',
-    success: 'bg-jikkei/10 text-jikkei-deep',
+    success: 'bg-primary/10 text-primary-deep',
     error: 'bg-coral/10 text-coral',
   }[status]
 

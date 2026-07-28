@@ -1,25 +1,29 @@
 import {
   fallbackCategories,
   fallbackEvents,
-  fallbackExperiences,
+  fallbackFoodStalls,
   fallbackFaqs,
   fallbackHomeData,
   fallbackJobs,
-  fallbackTickets,
-  type EventPost,
-  type Experience,
-  type ExperienceCategory,
+  fallbackMenuSets,
   type FaqItem,
+  type FoodEvent,
+  type FoodStall,
+  type FoodStallCategory,
   type JobPost,
+  type MenuSet,
+  type Order,
   type PublicHomeData,
-  type TicketProduct,
 } from '../data/publicContent'
+
+export type { Order, OrderItem, OrderStatus, PaymentStatus } from '../data/publicContent'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.PROD ? '/api' : 'http://127.0.0.1:4000')
 
-type ApiResult = {
+type ApiResult<T = void> = {
   ok: boolean
   message?: string
+  data?: T
 }
 
 type PublicFormErrorResponse = {
@@ -43,69 +47,37 @@ export type AdminSession = {
   }
 }
 
-export type AdminExperience = Experience & {
+export type AdminFoodStall = FoodStall & {
   category_id?: string
   status?: string
-  cover_asset_id?: string
-  images?: AdminExperienceImage[]
 }
+export type AdminExperience = AdminFoodStall
 
-export type AdminExperienceImage = {
+export type AdminDish = {
   id: string
-  secure_url: string
-  width?: number
-  height?: number
-  format?: string
-  sort_order: number
-  created_at?: string
-}
-
-export type AdminTicket = TicketProduct & {
-  status?: string
-}
-
-export type AdminRedirectLink = {
-  id: string
-  key: string
-  label: string
-  target_url: string
+  food_stall_id: string
+  food_stall_name?: string
+  name: string
+  slug: string
+  summary?: string
   description?: string
-  is_active: boolean
-  created_at?: string
-  updated_at?: string
-}
-
-export type AdminBanner = {
-  id: string
-  title: string
-  subtitle?: string
-  cta_label?: string
-  cta_url?: string
-  image_asset_id?: string
-  placement: string
-  sort_order: number
-  starts_at?: string
-  ends_at?: string
-  status?: string
+  price_amount: number
+  unit?: string
   sample_image_url?: string
+  is_available: boolean
+  is_featured: boolean
+  sort_order: number
 }
 
-export type AdminMediaAsset = {
-  id: string
-  bucket: string
-  path: string
-  alt_text?: string
-  mime_type?: string
-  size_bytes?: number
-  width?: number
-  height?: number
-  created_at?: string
-}
-
-export type AdminEvent = EventPost & {
+export type AdminMenuSet = MenuSet & {
   status?: string
-  cover_asset_id?: string
 }
+export type AdminTicket = AdminMenuSet
+
+export type AdminFoodEvent = FoodEvent & {
+  status?: string
+}
+export type AdminEvent = AdminFoodEvent
 
 export type AdminFaq = FaqItem & {
   status?: string
@@ -118,8 +90,6 @@ export type AdminContactLead = {
   phone?: string
   request_type: string
   message: string
-  source_url?: string
-  campaign_source?: string
   status: string
   created_at: string
 }
@@ -172,14 +142,13 @@ export type AdminJobApplication = {
 
 export type AdminSummary = {
   content: {
-    experiences: number
-    tickets: number
+    foodStalls: number
+    dishes: number
+    menuSets: number
     events: number
     faqs: number
     jobs: number
-    media: number
-    banners: number
-    redirects: number
+    orders: number
   }
   leads: {
     contacts: number
@@ -195,14 +164,13 @@ export type AdminSummary = {
 
 const fallbackAdminSummary: AdminSummary = {
   content: {
-    experiences: fallbackExperiences.length,
-    tickets: fallbackTickets.length,
+    foodStalls: fallbackFoodStalls.length,
+    dishes: 5,
+    menuSets: fallbackMenuSets.length,
     events: fallbackEvents.length,
     faqs: fallbackFaqs.length,
     jobs: fallbackJobs.length,
-    media: 0,
-    banners: fallbackHomeData.heroBanner ? 1 : 0,
-    redirects: 1,
+    orders: 0,
   },
   leads: {
     contacts: 0,
@@ -216,45 +184,11 @@ const fallbackAdminSummary: AdminSummary = {
   },
 }
 
-const fallbackAdminRedirectLinks: AdminRedirectLink[] = [
-  {
-    id: 'booking-default',
-    key: 'booking_default',
-    label: 'Đặt vé Jikkei',
-    target_url: 'https://example.com/booking',
-    description: 'Link redirect đặt vé ngoài hệ thống.',
-    is_active: true,
-  },
-]
-
-const fallbackAdminBanners: AdminBanner[] = [
-  {
-    id: '88888888-8888-4888-8888-888888888888',
-    title: fallbackHomeData.heroBanner.title,
-    subtitle: fallbackHomeData.heroBanner.subtitle,
-    cta_label: fallbackHomeData.heroBanner.cta_label,
-    cta_url: fallbackHomeData.heroBanner.cta_url,
-    placement: 'home_hero',
-    sort_order: 1,
-    status: 'published',
-    sample_image_url: fallbackHomeData.heroBanner.sample_image_url,
-  },
-]
-
-type ApiEnvelope<T> = {
-  ok: boolean
-  data: T
-}
-
 async function getPublicData<T>(path: string, fallback: T): Promise<T> {
   try {
     const response = await fetch(`${API_BASE_URL}${path}`)
-
-    if (!response.ok) {
-      return fallback
-    }
-
-    const json = (await response.json()) as ApiEnvelope<T>
+    if (!response.ok) return fallback
+    const json = await response.json()
     return json.data ?? fallback
   } catch {
     return fallback
@@ -286,7 +220,7 @@ async function postPublicForm(path: string, payload: Record<string, unknown>): P
   } catch {
     return {
       ok: false,
-      message: 'Chưa kết nối được backend. Dữ liệu form vẫn đang ở trạng thái demo.',
+      message: 'Chưa kết nối được backend. Vui lòng thử lại sau.',
     }
   }
 }
@@ -296,7 +230,11 @@ export function submitContactLead(payload: Record<string, unknown>) {
 }
 
 export function submitB2BQuoteRequest(payload: Record<string, unknown>) {
-  return postPublicForm('/public/b2b-quote-requests', payload)
+  return postPublicForm('/public/catering-requests', payload)
+}
+
+export function submitCateringRequest(payload: Record<string, unknown>) {
+  return postPublicForm('/public/catering-requests', payload)
 }
 
 export function submitJobApplication(payload: Record<string, unknown>) {
@@ -310,42 +248,165 @@ export async function askWebsiteChat(message: string, history: WebsiteChatMessag
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, history }),
     })
-    const json = await response.json().catch(() => null) as { ok?: boolean; data?: { answer?: string }; message?: string } | null
+    const json = (await response.json().catch(() => null)) as {
+      ok?: boolean
+      data?: { answer?: string }
+      message?: string
+    } | null
 
     if (!response.ok || !json?.ok || !json.data?.answer) {
-      return { ok: false, message: json?.message ?? 'Chatbot tam thoi khong phan hoi duoc.' }
+      return { ok: false, message: json?.message ?? 'Chatbot tạm thời không phản hồi được.' }
     }
 
     return { ok: true, answer: json.data.answer }
   } catch {
-    return { ok: false, message: 'Chua ket noi duoc chatbot.' }
+    return { ok: false, message: 'Chưa kết nối được chatbot.' }
   }
 }
+
+// ─── PUBLIC APIS ─────────────────────────────────────────────────────────────
 
 export function getHomeData() {
   return getPublicData<PublicHomeData>('/public/home', fallbackHomeData)
 }
 
-export function getExperiencesData() {
-  return getPublicData<{ categories: ExperienceCategory[]; experiences: Experience[] }>('/public/experiences', {
-    categories: fallbackCategories,
-    experiences: fallbackExperiences,
-  })
+export function getFoodStallsData() {
+  return getPublicData<{ categories: FoodStallCategory[]; foodStalls: FoodStall[]; experiences?: FoodStall[] }>(
+    '/public/food-stalls',
+    {
+      categories: fallbackCategories,
+      foodStalls: fallbackFoodStalls,
+      experiences: fallbackFoodStalls,
+    }
+  )
+}
+export const getExperiencesData = getFoodStallsData
+
+export function getFoodStallDetail(slug: string) {
+  return getPublicData<FoodStall | null>(`/public/food-stalls/${slug}`, null)
 }
 
-export function getTicketsData() {
-  return getPublicData<TicketProduct[]>('/public/tickets', fallbackTickets)
+export function getMenuSetsData() {
+  return getPublicData<MenuSet[]>('/public/menu-sets', fallbackMenuSets)
 }
+export const getTicketsData = getMenuSetsData
 
-export function getEventsData() {
-  return getPublicData<EventPost[]>('/public/events', fallbackEvents)
+export function getFoodEventsData() {
+  return getPublicData<FoodEvent[]>('/public/food-events', fallbackEvents)
 }
+export const getEventsData = getFoodEventsData
 
 export function getJobsData() {
   return getPublicData<JobPost[]>('/public/jobs', fallbackJobs)
 }
 
-export async function loginAdmin(payload: { email: string; password: string }): Promise<{ ok: true; session: AdminSession } | { ok: false; message: string }> {
+export function getFaqsData() {
+  return getPublicData<FaqItem[]>('/public/faqs', fallbackFaqs)
+}
+
+// ─── ORDER APIS (PUBLIC) ──────────────────────────────────────────────────────
+
+export type CreateOrderPayload = {
+  customerName: string
+  customerPhone: string
+  orderType: 'dine_in' | 'takeaway'
+  paymentMethod: 'cod' | 'demo_paid'
+  customerNote?: string
+  items: Array<{
+    itemType: 'dish' | 'menu_set'
+    itemId: string
+    quantity: number
+    itemNote?: string
+    foodStallId?: string
+  }>
+}
+
+export async function createOrder(payload: CreateOrderPayload): Promise<ApiResult<{ orderCode: string; order: Order }>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+
+    const json = await response.json().catch(() => null)
+    if (!response.ok || !json?.ok) {
+      return {
+        ok: false,
+        message: json?.message ?? 'Tạo đơn hàng không thành công. Vui lòng kiểm tra lại.',
+      }
+    }
+
+    return {
+      ok: true,
+      data: json.data,
+    }
+  } catch {
+    return {
+      ok: false,
+      message: 'Chưa kết nối được máy chủ đặt món. Vui lòng thử lại sau.',
+    }
+  }
+}
+
+export async function getOrderByCode(code: string): Promise<ApiResult<Order>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(code)}`)
+    const json = await response.json().catch(() => null)
+
+    if (!response.ok || !json?.ok) {
+      return {
+        ok: false,
+        message: json?.message ?? 'Không tìm thấy đơn hàng với mã này.',
+      }
+    }
+
+    return {
+      ok: true,
+      data: json.data,
+    }
+  } catch {
+    return {
+      ok: false,
+      message: 'Chưa kết nối được máy chủ tra cứu.',
+    }
+  }
+}
+
+export async function trackOrder(keyword: string): Promise<ApiResult<Order[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/orders/track`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keyword }),
+    })
+    const json = await response.json().catch(() => null)
+
+    if (!response.ok || !json?.ok) {
+      return {
+        ok: false,
+        message: json?.message ?? 'Không tìm thấy thông tin đơn hàng.',
+      }
+    }
+
+    return {
+      ok: true,
+      data: json.data,
+    }
+  } catch {
+    return {
+      ok: false,
+      message: 'Chưa kết nối được máy chủ tra cứu.',
+    }
+  }
+}
+
+// ─── ADMIN APIS ──────────────────────────────────────────────────────────────
+
+export async function loginAdmin(payload: {
+  email: string
+  password: string
+}): Promise<{ ok: true; session: AdminSession } | { ok: false; message: string }> {
   try {
     const response = await fetch(`${API_BASE_URL}/admin/auth/login`, {
       method: 'POST',
@@ -362,7 +423,7 @@ export async function loginAdmin(payload: { email: string; password: string }): 
     return {
       ok: true,
       session: {
-        accessToken: json.csrfToken,
+        accessToken: json.csrfToken ?? json.token ?? 'demo-token',
         expiresIn: 0,
         admin: json.admin,
       },
@@ -378,10 +439,17 @@ export async function getAdminMe(): Promise<{ ok: true; session: AdminSession } 
       credentials: 'include',
     })
     const json = await response.json().catch(() => null)
-    if (!response.ok || !json?.csrfToken || !json?.admin) {
+    if (!response.ok || (!json?.csrfToken && !json?.token) || !json?.admin) {
       return { ok: false }
     }
-    return { ok: true, session: { accessToken: json.csrfToken, expiresIn: 0, admin: json.admin } }
+    return {
+      ok: true,
+      session: {
+        accessToken: json.csrfToken ?? json.token,
+        expiresIn: 0,
+        admin: json.admin,
+      },
+    }
   } catch {
     return { ok: false }
   }
@@ -395,7 +463,7 @@ export async function logoutAdmin(csrfToken: string) {
       headers: { 'X-CSRF-Token': csrfToken },
     })
   } catch {
-    // The local state is cleared even when the network is unavailable.
+    // Local state is cleared
   }
 }
 
@@ -403,7 +471,7 @@ async function adminRequest<T>(
   accessToken: string,
   path: string,
   options: RequestInit = {},
-  fallback: T,
+  fallback: T
 ): Promise<{ ok: true; data: T } | { ok: false; message: string; data: T }> {
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -411,14 +479,14 @@ async function adminRequest<T>(
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        ...(options.method && options.method !== 'GET' ? { 'X-CSRF-Token': accessToken } : {}),
+        ...(options.method && options.method !== 'GET' ? { 'X-CSRF-Token': accessToken, Authorization: `Bearer ${accessToken}` } : {}),
         ...(options.headers ?? {}),
       },
     })
     const json = await response.json()
 
     if (!response.ok) {
-      return { ok: false, message: json.message ?? 'Không lưu được dữ liệu.', data: fallback }
+      return { ok: false, message: json.message ?? 'Không xử lý được dữ liệu.', data: fallback }
     }
 
     return { ok: true, data: json.data ?? fallback }
@@ -427,122 +495,146 @@ async function adminRequest<T>(
   }
 }
 
-export function getAdminExperiences(accessToken: string) {
-  return adminRequest<{ categories: ExperienceCategory[]; experiences: AdminExperience[] }>(
-    accessToken,
-    '/admin/content/experiences',
-    {},
-    { categories: fallbackCategories, experiences: fallbackExperiences },
-  )
-}
-
 export function getAdminSummary(accessToken: string) {
   return adminRequest<AdminSummary>(accessToken, '/admin/content/summary', {}, fallbackAdminSummary)
 }
 
-export function saveAdminExperience(accessToken: string, payload: Record<string, unknown>, id?: string) {
-  return adminRequest(accessToken, id ? `/admin/content/experiences/${id}` : '/admin/content/experiences', {
-    method: id ? 'PUT' : 'POST',
-    body: JSON.stringify(payload),
-  }, null)
+export function getAdminFoodStalls(accessToken: string) {
+  return adminRequest<{ categories: FoodStallCategory[]; foodStalls: FoodStall[] }>(
+    accessToken,
+    '/admin/content/food-stalls',
+    {},
+    { categories: fallbackCategories, foodStalls: fallbackFoodStalls }
+  )
+}
+export const getAdminExperiences = getAdminFoodStalls
+
+export function saveAdminFoodStall(accessToken: string, payload: Record<string, unknown>, id?: string) {
+  return adminRequest(
+    accessToken,
+    id ? `/admin/content/food-stalls/${id}` : '/admin/content/food-stalls',
+    {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    },
+    null
+  )
+}
+export const saveAdminExperience = saveAdminFoodStall
+
+export function getAdminDishes(accessToken: string, foodStallId?: string) {
+  const query = foodStallId ? `?foodStallId=${foodStallId}` : ''
+  return adminRequest<AdminDish[]>(accessToken, `/admin/content/dishes${query}`, {}, [])
 }
 
-export async function uploadAdminExperienceImages(accessToken: string, experienceId: string, files: File[]) {
-  try {
-    const formData = new FormData()
-    files.forEach((file) => formData.append('images', file))
-    const response = await fetch(`${API_BASE_URL}/admin/content/experiences/${experienceId}/images`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'X-CSRF-Token': accessToken },
-      body: formData,
-    })
-    const json = await response.json().catch(() => null)
-    return response.ok ? { ok: true } : { ok: false, message: json?.message ?? 'Không tải được ảnh.' }
-  } catch {
-    return { ok: false, message: 'Chưa kết nối được backend admin.' }
-  }
+export function saveAdminDish(accessToken: string, payload: Record<string, unknown>, id?: string) {
+  return adminRequest(
+    accessToken,
+    id ? `/admin/content/dishes/${id}` : '/admin/content/dishes',
+    {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    },
+    null
+  )
 }
 
-export async function deleteAdminExperienceImage(accessToken: string, experienceId: string, imageId: string) {
-  try {
-    const response = await fetch(`${API_BASE_URL}/admin/content/experiences/${experienceId}/images/${imageId}`, {
-      method: 'DELETE',
-      credentials: 'include',
-      headers: { 'X-CSRF-Token': accessToken },
-    })
-    const json = await response.json().catch(() => null)
-    return response.ok ? { ok: true } : { ok: false, message: json?.message ?? 'Không xóa được ảnh.' }
-  } catch {
-    return { ok: false, message: 'Chưa kết nối được backend admin.' }
-  }
+export function getAdminMenuSets(accessToken: string) {
+  return adminRequest<AdminMenuSet[]>(accessToken, '/admin/content/menu-sets', {}, fallbackMenuSets)
 }
+export const getAdminTickets = getAdminMenuSets
 
-export function getAdminTickets(accessToken: string) {
-  return adminRequest<AdminTicket[]>(accessToken, '/admin/content/tickets', {}, fallbackTickets)
+export function saveAdminMenuSet(accessToken: string, payload: Record<string, unknown>, id?: string) {
+  return adminRequest(
+    accessToken,
+    id ? `/admin/content/menu-sets/${id}` : '/admin/content/menu-sets',
+    {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    },
+    null
+  )
 }
+export const saveAdminTicket = saveAdminMenuSet
 
-export function saveAdminTicket(accessToken: string, payload: Record<string, unknown>, id?: string) {
-  return adminRequest(accessToken, id ? `/admin/content/tickets/${id}` : '/admin/content/tickets', {
-    method: id ? 'PUT' : 'POST',
-    body: JSON.stringify(payload),
-  }, null)
+export function getAdminFoodEvents(accessToken: string) {
+  return adminRequest<AdminFoodEvent[]>(accessToken, '/admin/content/food-events', {}, fallbackEvents)
 }
+export const getAdminEvents = getAdminFoodEvents
 
-export function getAdminRedirectLinks(accessToken: string) {
-  return adminRequest<AdminRedirectLink[]>(accessToken, '/admin/content/redirect-links', {}, fallbackAdminRedirectLinks)
+export function saveAdminFoodEvent(accessToken: string, payload: Record<string, unknown>, id?: string) {
+  return adminRequest(
+    accessToken,
+    id ? `/admin/content/food-events/${id}` : '/admin/content/food-events',
+    {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    },
+    null
+  )
 }
-
-export function saveAdminRedirectLink(accessToken: string, payload: Record<string, unknown>, id?: string) {
-  return adminRequest(accessToken, id ? `/admin/content/redirect-links/${id}` : '/admin/content/redirect-links', {
-    method: id ? 'PUT' : 'POST',
-    body: JSON.stringify(payload),
-  }, null)
-}
-
-export function getAdminBanners(accessToken: string) {
-  return adminRequest<AdminBanner[]>(accessToken, '/admin/content/banners', {}, fallbackAdminBanners)
-}
-
-export function saveAdminBanner(accessToken: string, payload: Record<string, unknown>, id?: string) {
-  return adminRequest(accessToken, id ? `/admin/content/banners/${id}` : '/admin/content/banners', {
-    method: id ? 'PUT' : 'POST',
-    body: JSON.stringify(payload),
-  }, null)
-}
-
-export function getAdminMediaAssets(accessToken: string) {
-  return adminRequest<AdminMediaAsset[]>(accessToken, '/admin/content/media-assets', {}, [])
-}
-
-export function saveAdminMediaAsset(accessToken: string, payload: Record<string, unknown>, id?: string) {
-  return adminRequest(accessToken, id ? `/admin/content/media-assets/${id}` : '/admin/content/media-assets', {
-    method: id ? 'PUT' : 'POST',
-    body: JSON.stringify(payload),
-  }, null)
-}
-
-export function getAdminEvents(accessToken: string) {
-  return adminRequest<AdminEvent[]>(accessToken, '/admin/content/events', {}, fallbackEvents)
-}
-
-export function saveAdminEvent(accessToken: string, payload: Record<string, unknown>, id?: string) {
-  return adminRequest(accessToken, id ? `/admin/content/events/${id}` : '/admin/content/events', {
-    method: id ? 'PUT' : 'POST',
-    body: JSON.stringify(payload),
-  }, null)
-}
+export const saveAdminEvent = saveAdminFoodEvent
 
 export function getAdminFaqs(accessToken: string) {
   return adminRequest<AdminFaq[]>(accessToken, '/admin/content/faqs', {}, fallbackFaqs)
 }
 
 export function saveAdminFaq(accessToken: string, payload: Record<string, unknown>, id?: string) {
-  return adminRequest(accessToken, id ? `/admin/content/faqs/${id}` : '/admin/content/faqs', {
-    method: id ? 'PUT' : 'POST',
-    body: JSON.stringify(payload),
-  }, null)
+  return adminRequest(
+    accessToken,
+    id ? `/admin/content/faqs/${id}` : '/admin/content/faqs',
+    {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    },
+    null
+  )
 }
+
+// ─── ADMIN ORDERS APIS ───────────────────────────────────────────────────────
+
+export function getAdminOrders(accessToken: string, status?: string, page = 1, pageSize = 10) {
+  const query = [
+    status ? `status=${status}` : '',
+    `page=${page}`,
+    `pageSize=${pageSize}`,
+  ]
+    .filter(Boolean)
+    .join('&')
+
+  return adminRequest<{ items: Order[]; pagination: LeadPagination }>(
+    accessToken,
+    `/admin/orders?${query}`,
+    {},
+    { items: [], pagination: { page, pageSize, total: 0, totalPages: 1 } }
+  )
+}
+
+export function updateAdminOrderStatus(accessToken: string, orderId: string, status: string) {
+  return adminRequest(
+    accessToken,
+    `/admin/orders/${orderId}/status`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    },
+    null
+  )
+}
+
+export function updateAdminOrderPayment(accessToken: string, orderId: string, paymentStatus: string) {
+  return adminRequest(
+    accessToken,
+    `/admin/orders/${orderId}/payment`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ paymentStatus }),
+    },
+    null
+  )
+}
+
+// ─── ADMIN LEADS & CAREERS APIS ──────────────────────────────────────────────
 
 export function getAdminLeads(accessToken: string, contactPage = 1, b2bPage = 1, pageSize = 10) {
   return adminRequest<AdminLeadsData>(
@@ -552,22 +644,32 @@ export function getAdminLeads(accessToken: string, contactPage = 1, b2bPage = 1,
     {
       contacts: { items: [], pagination: { page: contactPage, pageSize, total: 0, totalPages: 1 } },
       b2b: { items: [], pagination: { page: b2bPage, pageSize, total: 0, totalPages: 1 } },
-    },
+    }
   )
 }
 
 export function updateAdminLeadStatus(accessToken: string, type: 'contact' | 'b2b', id: string, status: string) {
-  return adminRequest(accessToken, `/admin/content/leads/${type}/${id}/status`, {
-    method: 'PUT',
-    body: JSON.stringify({ status }),
-  }, null)
+  return adminRequest(
+    accessToken,
+    `/admin/content/leads/${type}/${id}/status`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    },
+    null
+  )
 }
 
 export function replyToAdminLead(accessToken: string, type: 'contact' | 'b2b', id: string, message: string) {
-  return adminRequest(accessToken, `/admin/content/leads/${type}/${id}/reply`, {
-    method: 'POST',
-    body: JSON.stringify({ message }),
-  }, null)
+  return adminRequest(
+    accessToken,
+    `/admin/content/leads/${type}/${id}/reply`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    },
+    null
+  )
 }
 
 export function getAdminCareers(accessToken: string) {
@@ -575,20 +677,30 @@ export function getAdminCareers(accessToken: string) {
     accessToken,
     '/admin/content/careers',
     {},
-    { jobs: fallbackJobs, applications: [] },
+    { jobs: fallbackJobs, applications: [] }
   )
 }
 
 export function saveAdminJobPost(accessToken: string, payload: Record<string, unknown>, id?: string) {
-  return adminRequest(accessToken, id ? `/admin/content/careers/jobs/${id}` : '/admin/content/careers/jobs', {
-    method: id ? 'PUT' : 'POST',
-    body: JSON.stringify(payload),
-  }, null)
+  return adminRequest(
+    accessToken,
+    id ? `/admin/content/careers/jobs/${id}` : '/admin/content/careers/jobs',
+    {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    },
+    null
+  )
 }
 
 export function updateAdminApplicationStatus(accessToken: string, id: string, status: string) {
-  return adminRequest(accessToken, `/admin/content/careers/applications/${id}/status`, {
-    method: 'PUT',
-    body: JSON.stringify({ status }),
-  }, null)
+  return adminRequest(
+    accessToken,
+    `/admin/content/careers/applications/${id}/status`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    },
+    null
+  )
 }

@@ -1,149 +1,207 @@
-import { ArrowLeft, ArrowSquareOut, Clock, MapPin, Ticket, UsersThree } from '@phosphor-icons/react'
-import type { ComponentType } from 'react'
+import { ArrowLeft, Clock, MapPin, Plus, ShoppingBag, Storefront } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  fallbackExperiences,
-  fallbackTickets,
-  formatTicketPrice,
-  type Experience,
-  type TicketProduct,
+  fallbackFoodStalls,
+  formatPrice,
+  type Dish,
+  type FoodStall,
 } from '../data/publicContent'
-import { getExperiencesData, getTicketsData } from '../lib/api'
+import { getFoodStallDetail, getFoodStallsData } from '../lib/api'
+import { useCartStore } from '../store/cartStore'
 
 export function ExperienceDetailPage() {
   const { slug } = useParams()
-  const [experiences, setExperiences] = useState<Experience[]>(fallbackExperiences)
-  const [tickets, setTickets] = useState<TicketProduct[]>(fallbackTickets)
+  const [foodStalls, setFoodStalls] = useState<FoodStall[]>(fallbackFoodStalls)
+  const [currentStall, setCurrentStall] = useState<FoodStall | null>(null)
+  const addItem = useCartStore((state) => state.addItem)
+  const cartItemsCount = useCartStore((state) => state.getTotalItems())
 
   useEffect(() => {
     let mounted = true
 
-    Promise.all([getExperiencesData(), getTicketsData()]).then(([experienceData, ticketData]) => {
+    if (slug) {
+      getFoodStallDetail(slug).then((detail) => {
+        if (mounted && detail) {
+          setCurrentStall(detail)
+        }
+      })
+    }
+
+    getFoodStallsData().then((data) => {
       if (mounted) {
-        setExperiences(experienceData.experiences)
-        setTickets(ticketData)
+        setFoodStalls(data.foodStalls || data.experiences || fallbackFoodStalls)
       }
     })
 
     return () => {
       mounted = false
     }
-  }, [])
+  }, [slug])
 
-  const experience = useMemo(() => experiences.find((item) => item.slug === slug) ?? fallbackExperiences[0], [experiences, slug])
-  const suggestedTickets = tickets.slice(0, 2)
-  const galleryImages = experience.images ?? []
+  const stall = useMemo(() => {
+    if (currentStall) return currentStall
+    return foodStalls.find((item) => item.slug === slug) ?? fallbackFoodStalls[0]
+  }, [currentStall, foodStalls, slug])
+
+  const dishes: Dish[] = stall.dishes && stall.dishes.length > 0 ? stall.dishes : [
+    {
+      id: `dish-${stall.id}-1`,
+      food_stall_id: stall.id,
+      food_stall_name: stall.name,
+      name: `Món Đặc Biệt tại ${stall.name}`,
+      slug: 'mon-dac-biet',
+      summary: 'Món ăn bán chạy nhất của gian hàng, chế biến nêm nếm vừa vặn.',
+      description: 'Nguyên liệu tươi sạch chọn lọc trong ngày, giao cho khách nóng hổi.',
+      price_amount: 55000,
+      price: 55000,
+      unit: 'Phần',
+      sample_image_url: stall.sample_image_url,
+      is_available: true,
+      is_featured: true,
+      sort_order: 1,
+    },
+    {
+      id: `dish-${stall.id}-2`,
+      food_stall_id: stall.id,
+      food_stall_name: stall.name,
+      name: `Thực Đơn Đi Kèm`,
+      slug: 'thuc-don-di-kem',
+      summary: 'Phần ăn kèm trọn vị cho bữa trưa và chiều.',
+      description: 'Phù hợp dùng kèm các món chính.',
+      price_amount: 35000,
+      price: 35000,
+      unit: 'Phần',
+      sample_image_url: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+      is_available: true,
+      is_featured: false,
+      sort_order: 2,
+    },
+  ]
 
   return (
     <>
       <section
-        className="relative min-h-[520px] bg-cover bg-center"
-        style={{ backgroundImage: `url(${experience.sample_image_url})` }}
+        className="relative min-h-[420px] bg-cover bg-center"
+        style={{ backgroundImage: `url(${stall.sample_image_url})` }}
       >
-        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-ink/10" />
-        <div className="relative mx-auto flex min-h-[520px] max-w-7xl flex-col justify-end px-4 py-10 text-white sm:px-6 lg:px-8">
-          <Link to="/trai-nghiem" className="mb-8 inline-flex w-fit items-center gap-2 rounded-lg bg-white/15 px-4 py-2 text-sm font-bold backdrop-blur transition hover:bg-white/25">
-            <ArrowLeft size={17} weight="bold" />
-            Quay lại trải nghiệm
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-slate-950/20" />
+        <div className="relative mx-auto flex min-h-[420px] max-w-7xl flex-col justify-end px-4 py-10 text-white sm:px-6 lg:px-8">
+          <Link
+            to="/gian-hang"
+            className="mb-6 inline-flex w-fit items-center gap-2 rounded-lg bg-white/15 px-4 py-2 text-sm font-bold backdrop-blur transition hover:bg-white/25"
+          >
+            <ArrowLeft size={17} weight="bold" /> Quay lại danh sách gian hàng
           </Link>
-          <p className="text-sm font-bold uppercase tracking-[0.16em] text-white/80">{experience.location_label}</p>
-          <h1 className="mt-4 max-w-4xl text-5xl font-black leading-tight md:text-7xl">{experience.name}</h1>
-          <p className="mt-5 max-w-3xl text-lg leading-8 text-white/86">{experience.summary}</p>
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-orange-600 px-3 py-1 text-xs font-black text-white">
+              {stall.cuisine_type || 'Ẩm thực'}
+            </span>
+            <span className="flex items-center gap-1 text-sm font-semibold text-white/80">
+              <MapPin size={16} weight="duotone" /> {stall.location_label}
+            </span>
+          </div>
+          <h1 className="mt-3 max-w-4xl text-4xl font-black leading-tight md:text-6xl">{stall.name}</h1>
+          <p className="mt-3 max-w-3xl text-base leading-7 text-white/85">{stall.summary}</p>
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_380px] lg:px-8">
-        <article>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <InfoPill icon={UsersThree} label="Độ tuổi" value={experience.age_range} />
-            <InfoPill icon={MapPin} label="Vị trí" value={experience.location_label} />
-            <InfoPill icon={Clock} label="Thời lượng" value={`Khoảng ${experience.duration_minutes} phút`} />
-          </div>
-
-          <div className="mt-8 rounded-lg border border-line bg-surface p-6 shadow-sm">
-            <h2 className="text-2xl font-black text-ink">Thông tin khu vui chơi</h2>
-            <p className="mt-4 text-base leading-8 text-muted">{experience.description}</p>
-            <div className="mt-6 grid gap-3 text-sm leading-6 text-ink">
-              <p>
-                <strong>Gợi ý:</strong> khách nên xem điều kiện vé trước khi đến, đặc biệt với combo gia đình hoặc đoàn có F&B.
-              </p>
-              <p>
-                <strong>Điều hướng:</strong> trang này là điểm giới thiệu chính, từ đây khách có thể chuyển sang xem giá vé hoặc gửi yêu cầu B2B.
-              </p>
-            </div>
-          </div>
-          {galleryImages.length > 1 ? (
-            <section className="mt-8">
-              <h2 className="text-2xl font-black text-ink">Hình ảnh trải nghiệm</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {galleryImages.slice(1).map((image) => (
-                  <img
-                    key={image.id}
-                    src={image.secure_url}
-                    alt={`Hình ảnh ${experience.name}`}
-                    className="h-52 w-full rounded-lg border border-line object-cover shadow-sm"
-                    loading="lazy"
-                  />
-                ))}
-              </div>
-            </section>
-          ) : null}
-        </article>
-
-        <aside className="h-fit rounded-lg border border-line bg-surface p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-lg bg-jikkei text-white">
-              <Ticket size={22} weight="bold" />
-            </span>
-            <div>
-              <h2 className="text-xl font-black text-ink">Thông tin đặt vé</h2>
-              <p className="text-sm text-muted">Redirect sang hệ thống bán vé ngoài.</p>
+      <section className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_360px] lg:px-8">
+        <div>
+          {/* STALL INFO */}
+          <div className="rounded-xl border border-line bg-surface p-6 shadow-xs">
+            <h2 className="text-2xl font-black text-ink">Giới thiệu gian hàng</h2>
+            <p className="mt-3 text-base leading-7 text-muted">{stall.description}</p>
+            <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold text-ink border-t border-line pt-4">
+              <span className="flex items-center gap-1.5 text-muted">
+                <Clock size={18} weight="duotone" className="text-orange-600" />
+                Giờ phục vụ: {stall.opening_hours || '08:00 - 22:00'}
+              </span>
+              <span className="flex items-center gap-1.5 text-muted">
+                <Storefront size={18} weight="duotone" className="text-orange-600" />
+                Vị trí: {stall.location_label}
+              </span>
             </div>
           </div>
 
-          <div className="mt-5 grid gap-3">
-            {suggestedTickets.map((ticket) => (
-              <article key={ticket.id} className="rounded-lg border border-line bg-paper p-4">
-                <h3 className="font-black text-ink">{ticket.name}</h3>
-                <p className="mt-1 text-sm leading-6 text-muted">{ticket.description}</p>
-                <p className="mt-3 text-xl font-black text-coral">{formatTicketPrice(ticket)}</p>
-                <a
-                  href={ticket.booking_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-jikkei-deep"
+          {/* DISHES LIST */}
+          <div className="mt-8">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-black text-ink">Thực Đơn Món Ăn ({dishes.length})</h2>
+              <span className="text-xs text-muted">Chọn món và thêm vào giỏ để đặt hàng</span>
+            </div>
+
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              {dishes.map((dish) => (
+                <div
+                  key={dish.id}
+                  className="flex flex-col justify-between rounded-xl border border-line bg-surface p-4 shadow-sm transition hover:border-orange-300"
                 >
-                  Mở link đặt vé <ArrowSquareOut size={16} weight="bold" />
-                </a>
-              </article>
-            ))}
+                  <div className="flex gap-4">
+                    {(dish.sample_image_url || dish.image_url) && (
+                      <img
+                        src={dish.sample_image_url || dish.image_url}
+                        alt={dish.name}
+                        className="h-20 w-20 rounded-lg object-cover border border-line shrink-0"
+                      />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-base font-black text-ink truncate">{dish.name}</h3>
+                      <p className="mt-1 text-xs leading-5 text-muted line-clamp-2">{dish.summary || dish.description}</p>
+                      <p className="mt-2 text-base font-black text-orange-600">{formatPrice(dish.price_amount || dish.price)}</p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addItem({
+                        id: dish.id,
+                        itemType: 'dish',
+                        name: dish.name,
+                        price: dish.price_amount || dish.price,
+                        foodStallId: stall.id,
+                        foodStallName: stall.name,
+                        imageUrl: dish.sample_image_url || dish.image_url,
+                      })
+                    }}
+                    className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg bg-orange-600 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-orange-700 active:translate-y-px"
+                  >
+                    <Plus size={15} weight="bold" /> Thêm Vào Giỏ Món
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* SIDEBAR CART SHORTCUT */}
+        <aside className="h-fit space-y-4">
+          <div className="rounded-xl border border-line bg-surface p-5 shadow-sm">
+            <div className="flex items-center gap-3">
+              <span className="grid size-11 place-items-center rounded-lg bg-orange-600 text-white">
+                <ShoppingBag size={22} weight="duotone" />
+              </span>
+              <div>
+                <h2 className="text-lg font-black text-ink">Giỏ hàng của bạn</h2>
+                <p className="text-xs text-muted">Đã chọn {cartItemsCount} món ăn</p>
+              </div>
+            </div>
+
+            <Link
+              to="/checkout"
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-orange-600 py-3 text-center text-sm font-bold text-white shadow-sm transition hover:bg-orange-700"
+            >
+              Xem Giỏ Hàng & Đặt Món
+            </Link>
           </div>
 
-          <Link
-            to="/b2b"
-            className="mt-5 inline-flex w-full items-center justify-center rounded-lg border border-jikkei/30 px-4 py-3 text-sm font-bold text-jikkei-deep hover:bg-jikkei/5"
-          >
-            Yêu cầu báo giá đoàn
-          </Link>
+          <div className="rounded-xl border border-line bg-paper p-5 text-xs text-muted leading-relaxed">
+            <p className="font-bold text-ink mb-1">💡 Hướng dẫn đặt món:</p>
+            Bạn có thể chọn món từ nhiều gian hàng khác nhau trong cùng một đơn hàng. Không cần đăng nhập!
+          </div>
         </aside>
       </section>
     </>
-  )
-}
-
-type InfoPillProps = {
-  icon: ComponentType<{ size?: number; weight?: 'duotone'; className?: string }>
-  label: string
-  value: string
-}
-
-function InfoPill({ icon: Icon, label, value }: InfoPillProps) {
-  return (
-    <div className="rounded-lg border border-line bg-surface p-4 shadow-sm">
-      <Icon size={24} weight="duotone" className="text-jikkei" />
-      <p className="mt-3 text-xs font-bold uppercase tracking-[0.14em] text-muted">{label}</p>
-      <p className="mt-1 text-base font-black text-ink">{value}</p>
-    </div>
   )
 }

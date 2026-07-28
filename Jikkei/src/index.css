@@ -2,19 +2,19 @@
 
 @theme {
   --font-sans: "Aptos", "Segoe UI", system-ui, sans-serif;
-  --color-ink: #14213d;
-  --color-muted: #657083;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
   --color-paper: #f8fafc;
   --color-surface: #ffffff;
-  --color-line: #dce5ef;
-  --color-jikkei: #008f8c;
-  --color-jikkei-deep: #055d66;
-  --color-sun: #f6b13d;
-  --color-coral: #ef6f61;
+  --color-line: #e2e8f0;
+  --color-primary: #ea580c;
+  --color-primary-deep: #c2410c;
+  --color-sun: #f59e0b;
+  --color-coral: #ef4444;
 }
 
 :root {
-  color: #14213d;
+  color: #0f172a;
   background: #f8fafc;
   font-family: var(--font-sans);
   font-synthesis: none;
@@ -50,5 +50,5 @@ button {
 }
 
 ::selection {
-  background: rgb(0 143 140 / 0.2);
+  background: rgb(234 88 12 / 0.2);
 }

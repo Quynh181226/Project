@@ -1,74 +1,43 @@
+# Hướng Dẫn Dành Cho AI Agent — Dự Án FoodCourt
 
-Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
-
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
-
-## 1. Think Before Coding
-
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
-
-Before implementing:
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
-
-## 2. Simplicity First
-
-**Minimum code that solves the problem. Nothing speculative.**
-
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-## 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-## 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
-
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+Tài liệu này chứa các quy tắc behavioral guidelines và dự án dành cho AI agent khi làm việc trong repository này.
 
 ---
 
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+## 1. Thông Tin Dự Án & Tech Stack
 
-## Project-Specific Notes: JikkeiBackend Database
+- **Tên dự án:** FoodCourt — Website đặt món và quản lý gian hàng ẩm thực theo mô hình food court.
+- **Frontend (`Jikkei/`):** React 18 + TypeScript + Vite + Tailwind CSS v4 + Zustand.
+- **Backend (`JikkeiJavaBackend/`):** Java 17 + Spring Boot 3 + Spring Data JPA + MySQL (`foodcourt_db`).
+- **Quy ước tên gọi:**
+  - Package Java: `com.foodcourt.*`
+  - Database name: `foodcourt_db`
+  - Pre-fix hằng số/biến: `FOODCOURT_*`
+  - Thương hiệu hiển thị UI: `FoodCourt`
 
-- Backend project folder: `JikkeiBackend`.
-- Database SQL files live in `JikkeiBackend/migrations/`.
-- Database documentation lives in `JikkeiBackend/database-schema.md`.
-- Every time a `.sql` migration file is created or edited, update `JikkeiBackend/database-schema.md` in the same change.
-- `database-schema.md` must list all current tables, enum types, important constraints, indexes/triggers/policies and the migration files that define them.
-- SQL files are intended for Supabase SQL Editor and should be safe to run in order by filename.
-- Ticketing remains redirect-only. Do not add payment, ticket issuance or POS tables unless the project scope changes explicitly.
+---
+
+## 2. Những Điều KHÔNG Được Làm (Strict Constraints)
+
+1. **KHÔNG thêm cổng thanh toán thật:** Không tích hợp VNPay, Momo, ZaloPay, Stripe hay PayPal. Chỉ sử dụng luồng thanh toán giả lập COD hoặc Demo Paid.
+2. **KHÔNG thêm tài khoản / Đăng ký đăng nhập cho Khách hàng:** Khách hàng public đặt món không cần tài khoản. Chỉ có màn hình đăng nhập `/admin` dành cho Quản trị viên.
+3. **KHÔNG tự ý thay đổi kiến trúc hệ thống:** Không chuyển sang GraphQL, Microservices hay đổi framework ngoài React TS Vite + Java Spring Boot MySQL.
+4. **KHÔNG viết script deploy tự động lên cloud:** Không tạo cấu hình Serverless/Netlify/Vercel hay Cloud Deploy. Dự án phục vụ chạy local.
+5. **KHÔNG tự ý sửa code không liên quan:** Chỉ thực hiện sửa đổi surgical changes theo đúng yêu cầu người dùng, giữ nguyên các style và logic đang hoạt động ổn định.
+
+---
+
+## 3. Nguyên Tắc Làm Việc (Behavioral Guidelines)
+
+### Think Before Coding
+- Xử lý các giả định một cách rõ ràng.
+- Đề xuất giải pháp đơn giản nhất trước khi viết code phức tạp.
+
+### Simplicity First
+- Tối thiểu hoá số lượng dòng code. Không viết code speculate tính năng chưa yêu cầu.
+
+### Surgical Changes
+- Chỉ thay đổi những file thực sự liên quan. Match coding style hiện tại.
+
+### Goal-Driven Execution
+- Xác định tiêu chí thành công rõ ràng. Luôn chạy kiểm thử (`npm run build`, `mvn clean compile`) để xác nhận không vỡ build trước khi báo hoàn thành.
